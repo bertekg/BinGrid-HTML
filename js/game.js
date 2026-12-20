@@ -3,10 +3,13 @@ const store={
  get(k,d){try{const v=localStorage.getItem('bingrid_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},
  set(k,v){try{localStorage.setItem('bingrid_'+k,JSON.stringify(v))}catch(e){}}
 };
-let lang=store.get('lang',(navigator.language||'en').startsWith('pl')?'pl':'en');
+let lang=store.get('lang',(navigator.language||'en').slice(0,2));
+if(!I18N[lang])lang='en';
 let finished=store.get('finished',Array(120).fill(false));
 let award=store.get('award',Array(6*20).fill(false)); // [pic*20 + row*5 + col]
 const T=()=>I18N[lang];
+const applyLang=()=>{document.documentElement.lang=lang;document.body.className='l-'+lang};
+applyLang();
 const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);
  for(const [k,v] of Object.entries(attrs)){if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='style')e.style.cssText=v;else e[k]=v}
  kids.flat().forEach(c=>e.append(c));return e};
@@ -114,15 +117,17 @@ function fullscreen(p){
 
 const FLAGS={
 pl:'<svg viewBox="0 0 28 20"><rect width="28" height="10" fill="#fff"/><rect y="10" width="28" height="10" fill="#dc143c"/></svg>',
+es:'<svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#c60b1e"/><rect y="5" width="30" height="10" fill="#ffc400"/></svg>',
+de:'<svg viewBox="0 0 30 20"><rect width="30" height="7" fill="#000"/><rect y="7" width="30" height="6" fill="#dd0000"/><rect y="13" width="30" height="7" fill="#ffce00"/></svg>',
 en:'<svg viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/><path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></svg>'};
+Object.assign(FLAGS,FLAGS_EXTRA);
 const flag=c=>{const s=document.createElement('span');s.className='flag';s.innerHTML=FLAGS[c];return s};
 function options(){
  const t=T();
  show(bar(t.opt,menu),
   el('h3',{},t.lang),
-  el('div',{class:'flags'},
-   el('button',{class:lang==='pl'?'on':'',onclick:()=>{lang='pl';store.set('lang',lang);options()}},flag('pl'),'Polski'),
-   el('button',{class:lang==='en'?'on':'',onclick:()=>{lang='en';store.set('lang',lang);options()}},flag('en'),'English')),
+  el('div',{class:'flags'},LANGS.map(([c,n])=>
+   el('button',{class:lang===c?'on':'',onclick:()=>{lang=c;store.set('lang',lang);applyLang();options()}},flag(c),el('span',{class:'nm-'+c},n)))),
   el('hr'),
   el('button',{onclick:confirmClear},t.clear));
 }
